@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HR升职记 - 文字对话游戏</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'PingFang SC','Microsoft YaHei',sans-serif;background:#0a0e1a;color:#e0e0e0;min-height:100vh;overflow-x:hidden}
+#particles{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.game-container{position:relative;z-index:1;max-width:800px;margin:0 auto;padding:20px;min-height:100vh;display:flex;flex-direction:column}
+.status-bar{background:rgba(20,25,40,0.9);border:1px solid rgba(100,120,200,0.3);border-radius:12px;padding:14px 18px;margin-bottom:12px;backdrop-filter:blur(10px)}
+.status-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.player-info{display:flex;align-items:center;gap:8px}
+.player-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid rgba(100,120,200,0.4)}
+.player-name{font-size:15px;font-weight:700;color:#7eb8ff}
+.rank-badge{padding:3px 10px;border-radius:16px;font-size:11px;font-weight:600}
+.stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.stat-item{text-align:center}
+.stat-label{font-size:9px;color:#8892a8;margin-bottom:2px}
+.stat-bar-bg{background:rgba(255,255,255,0.08);border-radius:4px;height:5px;overflow:hidden}
+.stat-bar{height:100%;border-radius:4px;transition:width 0.6s ease}
+.stat-bar.ability{background:linear-gradient(90deg,#667eea,#764ba2)}
+.stat-bar.social{background:linear-gradient(90deg,#f093fb,#f5576c)}
+.stat-bar.fame{background:linear-gradient(90deg,#4facfe,#00f2fe)}
+.stat-bar.luck{background:linear-gradient(90deg,#43e97b,#38f9d7)}
+.stat-bar.stress{background:linear-gradient(90deg,#ff6b6b,#ee5a24)}
+.stat-value{font-size:9px;color:#aab;margin-top:1px}
+.npc-relations{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.npc-chip{display:flex;align-items:center;gap:4px;padding:2px 8px;background:rgba(255,255,255,0.04);border-radius:10px;font-size:10px}
+.npc-chip .npc-icon{font-size:12px}
+.npc-chip .npc-rel{color:#8892a8}
+.npc-chip .npc-rel.high{color:#43e97b}
+.npc-chip .npc-rel.low{color:#ff6b6b}
+.progress-section{margin-top:8px}
+.progress-label{font-size:9px;color:#8892a8;margin-bottom:3px;display:flex;justify-content:space-between}
+.progress-track{background:rgba(255,255,255,0.06);border-radius:6px;height:4px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#f6d365,#fda085);border-radius:6px;transition:width 0.8s ease}
+.scene-illustration{width:100%;height:110px;border-radius:12px;margin-bottom:14px;display:flex;align-items:center;justify-content:center;font-size:44px;position:relative;overflow:hidden;border:1px solid rgba(100,120,200,0.2)}
+.scene-illustration::before{content:'';position:absolute;inset:0;opacity:0.15}
+.scene-illustration .scene-label{position:absolute;bottom:6px;right:10px;font-size:10px;color:rgba(255,255,255,0.5)}
+.mood-office{background:linear-gradient(135deg,#1a1a3e,#0f3460)}
+.mood-office::before{background:radial-gradient(circle at 30% 50%,rgba(100,126,234,0.3),transparent 60%)}
+.mood-meeting{background:linear-gradient(135deg,#2d1b4e,#1a0a2e)}
+.mood-meeting::before{background:radial-gradient(circle at 70% 40%,rgba(245,87,108,0.3),transparent 60%)}
+.mood-crisis{background:linear-gradient(135deg,#3e1a1a,#2e0f0f)}
+.mood-crisis::before{background:radial-gradient(circle at 50% 50%,rgba(255,100,100,0.3),transparent 60%)}
+.mood-success{background:linear-gradient(135deg,#0a2e1a,#0f3e2a)}
+.mood-success::before{background:radial-gradient(circle at 40% 60%,rgba(67,233,123,0.3),transparent 60%)}
+.mood-home{background:linear-gradient(135deg,#1a2a3e,#0a1a2e)}
+.mood-home::before{background:radial-gradient(circle at 60% 30%,rgba(79,172,254,0.3),transparent 60%)}
+.mood-night{background:linear-gradient(135deg,#0a0a1e,#1a0a2e)}
+.mood-night::before{background:radial-gradient(circle at 50% 80%,rgba(156,39,176,0.2),transparent 60%)}
+.mood-gameover{background:linear-gradient(135deg,#1a0a0a,#0a0a0a)}
+.mood-gameover::before{background:radial-gradient(circle at 50% 50%,rgba(255,50,50,0.3),transparent 60%)}
+.chapter-title-card{text-align:center;padding:40px 20px;animation:fadeIn 0.6s ease}
+.chapter-title-card .ch-num{font-size:12px;color:#667eea;letter-spacing:4px;text-transform:uppercase;margin-bottom:8px}
+.chapter-title-card .ch-name{font-size:24px;font-weight:800;background:linear-gradient(135deg,#667eea,#f5576c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+.chapter-title-card .ch-desc{font-size:12px;color:#6a7080}
+.dialogue-area{flex:1;display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.dialogue-box{background:rgba(20,25,40,0.85);border:1px solid rgba(100,120,200,0.2);border-radius:12px;padding:12px 14px;backdrop-filter:blur(10px);animation:fadeIn 0.4s ease;display:flex;gap:10px}
+.dialogue-box.narrator{border-left:3px solid #667eea}
+.dialogue-box.npc{border-left:3px solid var(--npc-color,#f5576c)}
+.dialogue-box.system{border-left:3px solid #43e97b;text-align:center;color:#aab;font-size:13px;justify-content:center}
+.dialogue-box.stress-event{border-left:3px solid #ff6b6b;background:rgba(255,50,50,0.08)}
+.dialogue-box.negative-event{border-left:3px solid #ff9800;background:rgba(255,152,0,0.08)}
+.msg-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;border:2px solid rgba(255,255,255,0.1)}
+.msg-body{flex:1;min-width:0}
+.speaker{font-size:10px;font-weight:600;margin-bottom:3px;letter-spacing:0.5px}
+.speaker.narrator{color:#7eb8ff}
+.dialogue-text{font-size:13px;line-height:1.6;color:#d0d4dc}
+.dialogue-text em{color:#f6d365;font-style:normal;font-weight:600}
+.choices-area{display:flex;flex-direction:column;gap:6px}
+.choice-btn{background:rgba(30,35,55,0.9);border:1px solid rgba(100,120,200,0.3);border-radius:10px;padding:10px 14px;text-align:left;cursor:pointer;transition:all 0.25s ease;font-size:13px;color:#c8cdd5;line-height:1.4;position:relative;overflow:hidden}
+.choice-btn::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:linear-gradient(180deg,#667eea,#764ba2);opacity:0;transition:opacity 0.25s}
+.choice-btn:hover{background:rgba(50,55,80,0.9);border-color:rgba(100,120,200,0.5);transform:translateX(4px)}
+.choice-btn:hover::before{opacity:1}
+.choice-btn:active{transform:translateX(4px) scale(0.98)}
+.choice-btn.locked{opacity:0.35;cursor:not-allowed;border-style:dashed}
+.choice-btn.locked:hover{transform:none;background:rgba(30,35,55,0.9)}
+.choice-label{font-weight:600;color:#7eb8ff;font-size:12px}
+.choice-hint{font-size:10px;color:#6a7080;margin-top:2px}
+.choice-locked-tag{font-size:9px;color:#ff6b6b;margin-top:3px}
+.stat-toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none}
+.stat-toast-item{padding:5px 14px;border-radius:16px;font-size:12px;font-weight:600;animation:toastIn 0.3s ease,toastOut 0.4s ease 1.8s forwards;white-space:nowrap;backdrop-filter:blur(10px)}
+.stat-toast-item.positive{background:rgba(67,233,123,0.2);border:1px solid rgba(67,233,123,0.4);color:#43e97b}
+.stat-toast-item.negative{background:rgba(255,100,100,0.2);border:1px solid rgba(255,100,100,0.4);color:#ff6b6b}
+.stat-toast-item.item{background:rgba(246,211,101,0.2);border:1px solid rgba(246,211,101,0.4);color:#f6d365}
+.stat-toast-item.achievement{background:rgba(156,39,176,0.2);border:1px solid rgba(156,39,176,0.4);color:#ce93d8}
+@keyframes toastIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes toastOut{from{opacity:1}to{opacity:0;transform:translateY(-10px)}}
+.screen-page{text-align:center;padding:30px 20px}
+.game-title{font-size:34px;font-weight:800;background:linear-gradient(135deg,#667eea,#764ba2,#f5576c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+.game-subtitle{font-size:12px;color:#6a7080;margin-bottom:20px}
+.start-btn{background:linear-gradient(135deg,#667eea,#764ba2);border:none;padding:11px 32px;border-radius:28px;color:white;font-size:14px;font-weight:600;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s}
+.start-btn:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(102,126,234,0.4)}
+.create-form{max-width:380px;margin:0 auto;text-align:left}
+.form-group{margin-bottom:16px}
+.form-label{font-size:11px;color:#8892a8;margin-bottom:5px;display:block}
+.form-input{width:100%;padding:9px 12px;background:rgba(30,35,55,0.9);border:1px solid rgba(100,120,200,0.3);border-radius:8px;color:#e0e0e0;font-size:13px;font-family:inherit;outline:none;transition:border-color 0.2s}
+.form-input:focus{border-color:#667eea}
+.gender-options{display:flex;gap:8px}
+.gender-btn{flex:1;padding:10px;background:rgba(30,35,55,0.9);border:2px solid rgba(100,120,200,0.2);border-radius:10px;cursor:pointer;text-align:center;transition:all 0.2s}
+.gender-btn:hover{border-color:rgba(100,120,200,0.5)}
+.gender-btn.selected{border-color:#667eea;background:rgba(102,126,234,0.15)}
+.gender-btn .g-icon{font-size:26px;display:block;margin-bottom:3px}
+.gender-btn .g-name{font-size:12px;color:#d0d4dc}
+.gender-btn .g-desc{font-size:9px;color:#6a7080;margin-top:2px}
+.trait-options{display:flex;flex-direction:column;gap:6px}
+.trait-btn{padding:8px 12px;background:rgba(30,35,55,0.9);border:2px solid rgba(100,120,200,0.2);border-radius:10px;cursor:pointer;text-align:left;transition:all 0.2s;display:flex;align-items:center;gap:8px}
+.trait-btn:hover{border-color:rgba(100,120,200,0.5)}
+.trait-btn.selected{border-color:#667eea;background:rgba(102,126,234,0.15)}
+.trait-icon{font-size:18px}
+.trait-info{flex:1}
+.trait-name{font-size:12px;font-weight:600;color:#d0d4dc}
+.trait-desc{font-size:10px;color:#6a7080;margin-top:1px}
+.trait-bonus{font-size:9px;color:#43e97b;margin-top:1px}
+.stat-preview{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:14px;padding:10px;background:rgba(255,255,255,0.03);border-radius:10px}
+.stat-preview-item{text-align:center}
+.stat-preview-item .sp-label{font-size:8px;color:#8892a8}
+.stat-preview-item .sp-val{font-size:13px;font-weight:700;color:#7eb8ff}
+.end-title{font-size:24px;font-weight:700;margin-bottom:8px}
+.end-stats{background:rgba(20,25,40,0.9);border:1px solid rgba(100,120,200,0.3);border-radius:12px;padding:14px;margin:14px 0;text-align:left}
+.end-stat-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+.end-stat-row:last-child{border-bottom:none}
+.end-stat-label{color:#8892a8;font-size:12px}
+.end-stat-value{font-weight:600;font-size:12px}
+.achievements-grid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}
+.ach-badge{padding:4px 10px;border-radius:12px;font-size:10px;border:1px solid;display:flex;align-items:center;gap:4px}
+.ach-badge.unlocked{background:rgba(156,39,176,0.15);border-color:rgba(156,39,176,0.4);color:#ce93d8}
+.ach-badge.locked{background:rgba(255,255,255,0.03);border-color:rgba(255,255,255,0.08);color:#4a5060}
+.inventory-bar{background:rgba(20,25,40,0.9);border:1px solid rgba(100,120,200,0.2);border-radius:10px;padding:7px 10px;margin-bottom:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.inventory-label{font-size:10px;color:#8892a8;margin-right:2px}
+.inv-slot{width:28px;height:28px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:help;transition:all 0.2s;position:relative}
+.inv-slot:hover{border-color:#667eea;transform:scale(1.1)}
+.inv-slot .inv-tip{display:none;position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:rgba(10,14,26,0.95);border:1px solid rgba(100,120,200,0.4);border-radius:6px;padding:5px 8px;font-size:10px;white-space:nowrap;z-index:50;color:#d0d4dc}
+.inv-slot:hover .inv-tip{display:block}
+.stress-warning{background:rgba(255,80,80,0.12);border:1px solid rgba(255,80,80,0.3);border-radius:8px;padding:5px 10px;margin-bottom:8px;font-size:10px;color:#ff8a8a}
+.mobile-stats-toggle{display:none;position:fixed;bottom:20px;right:20px;z-index:100;background:linear-gradient(135deg,#667eea,#764ba2);border:none;width:42px;height:42px;border-radius:50%;color:white;font-size:16px;cursor:pointer;box-shadow:0 4px 15px rgba(102,126,234,0.5)}
+.mobile-stats-panel{display:none;position:fixed;bottom:72px;right:20px;z-index:99;background:rgba(20,25,40,0.97);border:1px solid rgba(100,120,200,0.3);border-radius:14px;padding:12px;width:190px;backdrop-filter:blur(10px);box-shadow:0 8px 32px rgba(0,0,0,0.5)}
+.mobile-stats-panel.show{display:block;animation:fadeIn 0.3s ease}
+.mobile-stat-row{display:flex;align-items:center;gap:5px;margin-bottom:5px}
+.mobile-stat-name{font-size:10px;color:#8892a8;width:36px}
+.mobile-stat-bar{flex:1;height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden}
+.mobile-stat-fill{height:100%;border-radius:2px;transition:width 0.6s}
+.mobile-stat-val{font-size:10px;font-weight:600;min-width:18px;text-align:right}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){
+  .stats-grid{grid-template-columns:repeat(5,1fr);gap:2px}
+  .stat-label{font-size:7px}.stat-value{font-size:7px}.stat-bar-bg{height:3px}
+  .game-title{font-size:26px}.dialogue-text{font-size:12px}
+  .status-bar{display:none}.mobile-stats-toggle{display:flex;align-items:center;justify-content:center}
+  .inventory-bar{display:none}.scene-illustration{height:80px;font-size:32px}
+  .npc-relations{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<div class="game-container" id="app"></div>
+<button class="mobile-stats-toggle" onclick="toggleMobileStats()">📊</button>
+<div class="mobile-stats-panel" id="mobilePanel"></div>
+<div class="stat-toast" id="statToast"></div>
+<script>
+const canvas=document.getElementById('particles'),ctx=canvas.getContext('2d');
+let particles=[];
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+window.addEventListener('resize',resizeCanvas);resizeCanvas();
+class Particle{constructor(){this.reset()}reset(){this.x=Math.random()*canvas.width;this.y=Math.random()*canvas.height;this.vx=(Math.random()-0.5)*0.3;this.vy=(Math.random()-0.5)*0.3;this.r=Math.random()*1.5+0.5;this.alpha=Math.random()*0.3+0.1}update(){this.x+=this.vx;this.y+=this.vy;if(this.x<0||this.x>canvas.width)this.vx*=-1;if(this.y<0||this.y>canvas.height)this.vy*=-1}draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=`rgba(100,126,234,${this.alpha})`;ctx.fill()}}
+for(let i=0;i<60;i++)particles.push(new Particle());
+function animateParticles(){ctx.clearRect(0,0,canvas.width,canvas.height);particles.forEach(p=>{p.update();p.draw()});requestAnimationFrame(animateParticles)}
+animateParticles();
+
+const RANKS=['实习生','正式员工','主管','经理','总监','VP'];
+const RANK_COLORS=['#8892a8','#4facfe','#667eea','#f5576c','#f6d365','#43e97b'];
+const NPC_DATA={narrator:{avatar:'📖',bg:'linear-gradient(135deg,#334,#223)'},'王姐':{avatar:'👩‍💼',bg:'linear-gradient(135deg,#e91e63,#9c27b0)',color:'#f06292'},'李总':{avatar:'👨‍💻',bg:'linear-gradient(135deg,#2196f3,#1565c0)',color:'#64b5f6'},'小美':{avatar:'👩‍🎨',bg:'linear-gradient(135deg,#ff9800,#f57c00)',color:'#ffb74d'},'老张':{avatar:'🧑‍🔧',bg:'linear-gradient(135deg,#607d8b,#37474f)',color:'#90a4ae'},'老板':{avatar:'🧑‍💼',bg:'linear-gradient(135deg,#9c27b0,#6a1b9a)',color:'#ce93d8'},'系统':{avatar:'⚙️',bg:'linear-gradient(135deg,#43e97b,#38f9d7)',color:'#43e97b'}};
+const ITEMS={coffee:{icon:'☕',name:'加班咖啡',desc:'降低5点压力'},mentor_letter:{icon:'📜',name:'导师推荐信',desc:'第4章可用，声望+15'},intel_report:{icon:'📋',name:'竞品情报',desc:'第3章可用，能力+10'},team_badge:{icon:'🎖️',name:'团建之星',desc:'第3章可用，人脉+10'},stress_ball:{icon:'🏐',name:'减压球',desc:'压力事件中可用，压力-15'},vip_card:{icon:'💳',name:'CEO赞赏卡',desc:'关键时刻可用，声望+10'},secret_file:{icon:'📁',name:'机密文件',desc:'第4章可用，解锁真相路线'}};
+const ACHIEVEMENTS={ironman:{name:'铁人',desc:'压力80+存活到结局',icon:'🦾'},social_butterfly:{name:'社交达人',desc:'人脉达到80+',icon:'🦋'},perfectionist:{name:'完美主义者',desc:'所有属性50-80之间通关',icon:'✨'},survivor:{name:'幸存者',desc:'压力100后被救回',icon:'💪'},full_collector:{name:'收藏家',desc:'收集全部7件物品',icon:'🏆'},rebel:{name:'叛逆者',desc:'选择3次摸鱼/消极路线',icon:'😈'},whistleblower:{name:'吹哨人',desc:'举报财务造假',icon:'📢'},quiet_force:{name:'闷声发大财',desc:'声望最低但能力最高通关',icon:'🤫'}};
+const GENDERS={male:{icon:'👨',name:'男生',baseMods:{ability:2,social:0,fame:0,luck:3}},female:{icon:'👩',name:'女生',baseMods:{ability:0,social:3,fame:2,luck:0}}};
+const TRAITS={balanced:{icon:'⚖️',name:'全能型',desc:'均衡发展',bonus:'所有属性+2',mods:{ability:2,social:2,fame:2,luck:2}},studious:{icon:'📚',name:'学霸型',desc:'擅长分析',bonus:'能力+8 幸运-3',mods:{ability:8,social:0,fame:0,luck:-3}},social_t:{icon:'🗣️',name:'社交型',desc:'擅长沟通',bonus:'人脉+8 能力-3',mods:{ability:-3,social:8,fame:0,luck:0}},lucky:{icon:'🍀',name:'幸运型',desc:'运气爆棚',bonus:'幸运+8 声望-3',mods:{ability:0,social:0,fame:-3,luck:8}}};
+
+let state={scene:'start',rank:0,playerName:'张小明',playerGender:'male',playerTrait:'balanced',
+  stats:{ability:10,social:10,fame:10,luck:10,stress:5},npcRel:{wangjie:50,lizong:30,xiaomei:50,laozhang:20,laoban:20},
+  history:[],month:1,choices_count:0,inventory:[],flags:{},achievements:[],rebelCount:0};
+
+function addItem(id){if(!state.inventory.includes(id)&&ITEMS[id])state.inventory.push(id)}
+function removeItem(id){state.inventory=state.inventory.filter(i=>i!==id)}
+function hasItem(id){return state.inventory.includes(id)}
+function addNpcRel(npc,amt){state.npcRel[npc]=Math.max(0,Math.min(100,(state.npcRel[npc]||50)+amt))}
+function getNpcRel(npc){return state.npcRel[npc]||50}
+function addAchievement(id){if(!state.achievements.includes(id)&&ACHIEVEMENTS[id]){state.achievements.push(id);showToast([{type:'achievement',text:`🏆 成就解锁：${ACHIEVEMENTS[id].name}`}])}}
+function checkAchievements(){
+  if(state.stats.stress>=80&&isEndingScene())addAchievement('ironman');
+  if(state.stats.social>=80)addAchievement('social_butterfly');
+  const vals=[state.stats.ability,state.stats.social,state.stats.fame,state.stats.luck];
+  if(vals.every(v=>v>=50&&v<=80)&&isEndingScene())addAchievement('perfectionist');
+  if(state.inventory.length>=7)addAchievement('full_collector');
+  if(state.rebelCount>=3)addAchievement('rebel');
+  if(state.flags.whistleblower)addAchievement('whistleblower');
+  if(state.stats.fame<30&&state.stats.ability>70&&isEndingScene())addAchievement('quiet_force');
+}
+function isEndingScene(){return state.scene==='ending_final'||state.scene==='end_screen'}
+
+const SCENES={
+  ch1_title:{type:'chapter',num:'第一章',name:'初入职场',desc:'2024年7月，你入职醉清风科技',next:'start'},
+  start:{type:'narrator',text:'阳光透过落地窗洒在开放式办公区，空气中弥漫着咖啡香。你握着崭新的工牌，心跳加速。',next:'intro_meet'},
+  intro_meet:{type:'npc',speaker:'王姐',text:'新来的吧？我是王姐。那边戴眼镜的是<em>李总</em>，技术部总监；穿粉色的是<em>小美</em>，你的同期；角落里那个……<em>老张</em>，职场老油条，别惹他。',
+    choices:[
+      {text:'热情地跟每个人打招呼',hint:'主动社交',effect:{social:5},npcRel:{xiaomei:5,wangjie:5},next:'day1_work'},
+      {text:'安静地找个座位坐下',hint:'先观察环境',effect:{ability:3},npcRel:{laozhang:5},next:'day1_work'},
+      {text:'主动问王姐公司规矩',hint:'好学',effect:{fame:5},npcRel:{wangjie:10},next:'day1_work'}]},
+  day1_work:{type:'narrator',text:'王姐递给你一摞员工档案："这些<em>录入系统</em>，下班前搞定。"200份，系统又卡又难用。',next:'day1_choice'},
+  day1_choice:{type:'npc',speaker:'王姐',text:'录入时注意<em>身份证号别打错</em>，上次有人打错了闹了好大乌龙。',
+    choices:[
+      {text:'认真一份一份录入',hint:'零差错',effect:{ability:8,luck:-2},next:'day1_slow'},
+      {text:'用Excel公式批量处理',hint:'效率拉满',effect:{ability:5,fame:3},npcRel:{wangjie:5},next:'day1_fast'},
+      {text:'偷偷摸鱼，能混就混',hint:'省力有风险',effect:{luck:5,fame:-3},rebel:true,next:'day1_lazy'}]},
+  day1_slow:{type:'narrator',text:'你花了整整一天录入完毕。<em>零差错</em>。王姐点了点头："不错，踏实。"',addItem:'coffee',next:'day1_evening'},
+  day1_fast:{type:'narrator',text:'你用VLOOKUP两小时搞定。王姐惊讶：<em>"这效率可以啊！"</em>',addItem:'intel_report',next:'day1_evening'},
+  day1_lazy:{type:'narrator',text:'你随便录了几份。王姐没说什么，但<em>小美</em>默默帮你补完了。你心里过意不去。',npcRel:{xiaomei:-10},next:'day1_evening'},
+  day1_evening:{type:'narrator',text:'下班后<em>小美</em>拦住你："听说公司要搞<em>团建</em>，要选人当策划。好机会！"',
+    choices:[
+      {text:'"我来试试！"',hint:'主动请缨',effect:{fame:5},npcRel:{xiaomei:5},next:'team_building'},
+      {text:'"再看看吧……"',hint:'稳一手',effect:{luck:3},next:'ch1_eval'},
+      {text:'"小美你一起吗？"',hint:'拉人入伙',effect:{social:8},npcRel:{xiaomei:10},next:'team_building'}]},
+  team_building:{type:'narrator',text:'你被选为团建策划。李总拍了拍你的肩："预算<em>5000</em>，别太省也别太铺张。"',next:'team_choice'},
+  team_choice:{type:'npc',speaker:'小美',text:'去<em>密室逃脱</em>吧？还是<em>轰趴馆</em>？有吃有喝。',
+    choices:[
+      {text:'密室逃脱+户外BBQ',hint:'平衡方案',effect:{fame:5,ability:3},next:'team_result'},
+      {text:'高端轰趴馆一整天',hint:'花钱体验好',effect:{fame:3,social:5},npcRel:{xiaomei:5},next:'team_result'},
+      {text:'公司内搞创意运动会',hint:'省钱有创意',effect:{fame:8,ability:3},npcRel:{lizong:5},next:'team_result'}]},
+  team_result:{type:'narrator',text:'团建非常成功！李总<em>特别点名表扬了你</em>。',addItem:'team_badge',next:'ch1_eval'},
+
+  ch1_eval:{type:'check_stress',thresholds:[{min:100,next:'gameover_stress'},{min:0,next:'eval_choice'}]},
+  eval_choice:{type:'npc',speaker:'王姐',text:'转正评估开始了。今年名额<em>只有3个</em>。工作总结怎么写？要不要找李总聊聊？',
+    choices:[
+      {text:'认真写工作总结',hint:'靠实力',effect:{ability:8},npcRel:{wangjie:5},next:'eval_result'},
+      {text:'去找李总汇报',hint:'刷存在感',effect:{fame:5,social:3},npcRel:{lizong:10},next:'eval_result'},
+      {text:'两件事都做',hint:'全面兼顾',effect:{ability:5,fame:3},next:'eval_result'}]},
+  eval_result:{type:'system',text:'🎉 你通过了转正评估，正式成为<em>醉清风科技</em>的正式员工！',addItem:'vip_card',next:'ch2_title'},
+
+  ch2_title:{type:'chapter',num:'第二章',name:'崭露头角',desc:'转正后三个月',next:'ch2_intro'},
+  ch2_intro:{type:'narrator',text:'李总找到你："公司要启动<em>绩效改革</em>项目，需要有人牵头。做好了<em>直接升主管</em>。做砸了……你懂的。"',next:'ch2_choice'},
+  ch2_choice:{type:'npc',speaker:'李总',text:'你怎么看？',
+    choices:[
+      {text:'"我来！给我机会！"',hint:'高风险高回报',effect:{fame:10},npcRel:{lizong:10},next:'perf_start'},
+      {text:'"我需要更多准备时间"',hint:'谨慎稳妥',effect:{ability:5},next:'perf_delay'},
+      {text:'"能给我配个搭档吗？"',hint:'寻求协作',effect:{social:5,fame:3},npcRel:{xiaomei:5},next:'perf_partner'}]},
+  perf_start:{type:'narrator',text:'你接手了项目。第一个挑战：<em>说服技术部和销售部</em>接受新考核标准。两边吵得不可开交。',next:'perf_conflict'},
+  perf_delay:{type:'narrator',text:'李总给你两周准备。你<em>研究了市面上的绩效体系</em>，准备更充分了，但进度被同事抢先。',next:'perf_conflict'},
+  perf_partner:{type:'narrator',text:'李总给你配了<em>小美</em>当搭档。她负责协调，你负责方案。配合默契。',npcRel:{xiaomei:10},next:'perf_conflict'},
+  perf_conflict:{type:'npc',speaker:'老张',text:'哼，又搞花架子。上次OKR<em>折腾三个月</em>还不是回到KPI？别白费力气了。',
+    choices:[
+      {text:'"张哥，给我些建议？"',hint:'虚心请教',effect:{social:8},npcRel:{laozhang:15},next:'perf_insight'},
+      {text:'"这次不一样，我有方案"',hint:'自信推进',effect:{fame:5,social:-3},npcRel:{laozhang:-10},next:'perf_push'},
+      {text:'默默记下，回去研究',hint:'低调',effect:{ability:5},next:'perf_push'}]},
+  perf_insight:{type:'narrator',text:'老张打开话匣子：<em>"李总在意数据，王姐在意公平，老板在意效率。"</em>这三条成了突破口。',npcRel:{laozhang:10},next:'perf_ok'},
+  perf_push:{type:'narrator',text:'你坚持推进方案，数据和逻辑站得住脚。李总表态支持。',next:'perf_ok'},
+  perf_ok:{type:'system',text:'🏆 绩效改革项目成功上线！',next:'ch2_promotion'},
+  ch2_promotion:{type:'npc',speaker:'李总',text:'做得不错。从今天起你就是<em>HR部门的主管</em>了。',addItem:'mentor_letter',
+    choices:[
+      {text:'感谢李总信任',hint:'谦逊',effect:{fame:5,social:3},npcRel:{lizong:10},next:'ch3_title'},
+      {text:'立下军令状',hint:'展现魄力',effect:{fame:8},npcRel:{lizong:5},next:'ch3_title'}]},
+
+  ch3_title:{type:'chapter',num:'第三章',name:'独当一面',desc:'升任主管半年后',next:'ch3_intro'},
+  ch3_intro:{type:'narrator',text:'公司扩到200人，<em>招聘压力</em>骤增。老板找你："三个月招<em>50个技术人才</em>。竞对在疯狂挖人。"',next:'ch3_choice'},
+  ch3_choice:{type:'npc',speaker:'老板',text:'小王上周刚被挖走。你要稳住团队。',
+    choices:[
+      {text:'"没问题，我有方案"',hint:'自信接手',effect:{fame:8},npcRel:{laoban:10},next:'recruit_plan'},
+      {text:'"需要增加HC和预算"',hint:'谈判争取',effect:{ability:5},npcRel:{laoban:5},next:'recruit_negotiate'},
+      {text:'"先稳住团队再招人"',hint:'稳扎稳打',effect:{social:5,ability:3},npcRel:{xiaomei:5},next:'recruit_stable'}]},
+  recruit_plan:{type:'narrator',text:'校招+社招+内推三管齐下。但<em>面试官不够</em>，技术部不配合。',next:'recruit_crisis'},
+  recruit_negotiate:{type:'narrator',text:'你争取到<em>额外20万预算</em>和3个HC。老板说："看你的了。"',npcRel:{laoban:10},next:'recruit_crisis'},
+  recruit_stable:{type:'narrator',text:'你给每人做<em>一对一沟通</em>。团队士气很稳，没人被挖走。',npcRel:{xiaomei:10,laozhang:5},next:'recruit_crisis'},
+  recruit_crisis:{type:'npc',speaker:'小美',text:'出事了！<em>三个候选人拒了offer</em>，竞对给的薪资更高。',
+    choices:[
+      {text:'紧急启动备选池',hint:'快速补位',effect:{ability:5},next:'recruit_end'},
+      {text:'跟老板申请特批薪资',hint:'争取资源',effect:{fame:5,social:3},npcRel:{laoban:5},next:'recruit_end'},
+      {text:'联系猎头启动高端渠道',hint:'花钱买速度',effect:{fame:8},next:'recruit_end'}]},
+  recruit_end:{type:'system',text:'📈 三个月后招到47人，完成率94%。老板点名表扬了你。',next:'ch4_title'},
+
+  ch4_title:{type:'chapter',num:'第四章',name:'暗流涌动',desc:'升任经理，公司准备上市',next:'ch4_intro'},
+  ch4_intro:{type:'narrator',text:'公司准备<em>上市</em>。合规审计、股权激励、高管招聘……每件都是硬骨头。',next:'ch4_advice'},
+  ch4_advice:{type:'npc',speaker:'王姐',text:'小张，上市期间<em>最怕站错队</em>。CEO和CTO有分歧，你要小心。',
+    choices:[
+      {text:'深入了解分歧',hint:'掌握主动',effect:{ability:8},npcRel:{wangjie:5},next:'ch4_politics'},
+      {text:'专注本职工作',hint:'不掺和',effect:{ability:5,fame:3},next:'ch4_focus'},
+      {text:'保持中立',hint:'明哲保身',effect:{social:5,luck:5},next:'ch4_neutral'}]},
+  ch4_politics:{type:'narrator',text:'CEO想<em>快速上市</em>，CTO认为<em>技术没准备好</em>。你向CEO建议以技术准备度为参考。CEO若有所思。',npcRel:{laoban:10},next:'ch4_email'},
+  ch4_focus:{type:'narrator',text:'你埋头处理合规审计，<em>交出漂亮报告</em>。但政治暗流完全没察觉。',next:'ch4_email'},
+  ch4_neutral:{type:'narrator',text:'你两边不得罪。<em>但这让两边都觉得你不够忠诚。</em>',npcRel:{laoban:-5},next:'ch4_email'},
+  ch4_email:{type:'narrator',text:'深夜收到匿名邮件：<em>"CTO在接触竞对，准备带团队跳槽。"</em>附件有聊天记录和录音……',
+    choices:[
+      {text:'立即向CEO汇报',hint:'快速但得罪人',effect:{fame:10,social:-5},npcRel:{laoban:15},next:'ch4_report'},
+      {text:'先自己调查核实',hint:'谨慎求证',effect:{ability:8,luck:5},next:'ch4_investigate'},
+      {text:'假装没收到',hint:'规避风险',effect:{luck:5},rebel:true,npcRel:{laoban:-10},next:'ch4_ignore'},
+      {text:'使用机密文件深入分析',hint:'消耗📁',requireItem:'secret_file',effect:{ability:15},removeItem:'secret_file',next:'ch4_deep'}]},
+  ch4_report:{type:'narrator',text:'CEO说："我知道了，<em>不要声张</em>。"第二天CTO被约谈，一周后辞职。',next:'ch4_crisis'},
+  ch4_investigate:{type:'narrator',text:'你发现邮件是<em>CTO副手</em>发的——想借刀杀人。你掌握了双面信息。',npcRel:{laozhang:10},next:'ch4_crisis'},
+  ch4_ignore:{type:'narrator',text:'三天后<em>CTO带核心技术团队集体辞职</em>。CEO震怒，追查泄密……',npcRel:{laoban:-20},next:'ch4_bad_crisis'},
+  ch4_deep:{type:'narrator',text:'机密文件分析显示：CTO有问题，但<em>背后推动者是竞对公司</em>。你把完整报告交给法务。',npcRel:{laoban:20,lizong:10},next:'ch4_crisis'},
+  ch4_bad_crisis:{type:'npc',speaker:'老板',text:'（愤怒）你早就知道？为什么不上报？！<em>你的经理职位，我要重新考虑。</em>',
+    choices:[
+      {text:'诚恳道歉',hint:'挽回',effect:{fame:-5,stress:10},npcRel:{laoban:5},next:'ch4_bad_result'},
+      {text:'解释当时的顾虑',hint:'辩解',effect:{social:-5},npcRel:{laoban:-5},next:'ch4_bad_result'}]},
+  ch4_bad_result:{type:'narrator',text:'虽然最终保住了职位，但<em>你失去了老板的信任</em>。上市进程被严重拖延。',flags:{bad_ch4:true},next:'ch5_title'},
+  ch4_crisis:{type:'npc',speaker:'老张',text:'CTO要离职了，带着技术团队跳槽。CEO让你处理——<em>竞业协议、股权回购、团队安抚</em>。',
+    choices:[
+      {text:'紧急启动竞业协议',hint:'雷厉风行',effect:{ability:10,stress:15},next:'ch4_result'},
+      {text:'先稳住团队情绪',hint:'以人为本',effect:{social:5,fame:5},npcRel:{xiaomei:5},next:'ch4_result'},
+      {text:'召开高管会议集体决策',hint:'集思广益',effect:{fame:8,social:3},npcRel:{laoban:5},next:'ch4_result'}]},
+  ch4_result:{type:'narrator',text:'你成功处理了危机。核心团队保住，CEO对你刮目相看。',flags:{good_ch4:true},next:'ch4_end'},
+  ch4_end:{type:'npc',speaker:'老板',text:'公司上市后我需要<em>HR总监</em>。这个位置非你莫属。',addItem:'secret_file',next:'ch5_title'},
+
+  ch5_title:{type:'chapter',num:'第五章',name:'登顶之路',desc:'公司成功上市',next:'ch5_intro'},
+  ch5_intro:{type:'narrator',text:'你成为<em>HR总监</em>，手下20人，负责全国5个办公室。新的挑战：<em>AI时代的组织变革</em>。',next:'ch5_ai_choice'},
+  ch5_ai_choice:{type:'npc',speaker:'老板',text:'组织架构需要变革，但我不想裁员。你有什么方案？',
+    choices:[
+      {text:'全员AI培训，转岗不裁员',hint:'以人为本',effect:{fame:10,ability:5},npcRel:{laoban:10},next:'ch5_ai'},
+      {text:'引入OKR+敏捷组织',hint:'制度驱动',effect:{ability:8,fame:3},next:'ch5_ai'},
+      {text:'先做调研用数据说话',hint:'循证决策',effect:{ability:5,luck:5},next:'ch5_ai'}]},
+  ch5_ai:{type:'narrator',text:'六个月后，<em>公司人效提升40%</em>，员工满意度反而提高。案例被写进行业白皮书。',next:'ch5_team'},
+  ch5_team:{type:'npc',speaker:'小美',text:'猎头在挖核心成员。<em>竞对开了两倍薪资</em>。三个人在动摇。',
+    choices:[
+      {text:'紧急团队会议坦诚沟通',hint:'以情留人',effect:{social:8,fame:5},npcRel:{xiaomei:10},next:'ch5_ethics'},
+      {text:'向CEO申请特别预算',hint:'以利留人',effect:{fame:5,ability:3},npcRel:{laoban:5},next:'ch5_ethics'},
+      {text:'启动人才梯队建设',hint:'未雨绸缪',effect:{ability:10,social:-3},next:'ch5_ethics'}]},
+  ch5_ethics:{type:'narrator',text:'董事会前夜收到邮件：<em>某高管财务造假</em>，涉及数千万。附件有部分证据……',
+    choices:[
+      {text:'立即向审计委员会报告',hint:'正直高风险',effect:{fame:15,stress:10},flags:{whistleblower:true},npcRel:{laoban:10},next:'ch5_whistle'},
+      {text:'先私下找涉事高管对质',hint:'试探虚实',effect:{ability:8,social:5},next:'ch5_confront'},
+      {text:'收集更多证据再行动',hint:'谋定后动',effect:{ability:10,luck:5},next:'ch5_evidence'}]},
+  ch5_whistle:{type:'narrator',text:'举报属实，高管被免职。公司避免更大危机。CEO公开表彰你的正直。',npcRel:{laoban:15},next:'ch5_final'},
+  ch5_confront:{type:'narrator',text:'高管威胁你不要多管闲事。你意识到背后还有更大势力……',next:'ch5_final'},
+  ch5_evidence:{type:'narrator',text:'你掌握完整证据链，一次性提交审计委员会。高管被立案。',npcRel:{laoban:10},next:'ch5_final'},
+  ch5_final:{type:'npc',speaker:'老板',text:'明年我退居二线。<em>COO的位置</em>，你觉得谁合适？',
+    choices:[
+      {text:'"我觉得我可以胜任"',hint:'自信争取',effect:{fame:15},next:'ending_final'},
+      {text:'"推荐小美，她能力很强"',hint:'举荐他人',effect:{social:10,fame:5},npcRel:{xiaomei:20},next:'ending_final'},
+      {text:'"我需要认真想想"',hint:'沉稳内敛',effect:{ability:5,luck:5},next:'ending_final'}]},
+
+  ending_final:{type:'check_ending',next:'end_screen'},
+
+  gameover_stress:{type:'gameover',mood:'mood-gameover',text:'⚠️ 你的压力值达到了100！连续高强度工作让你在办公室突然晕倒，被紧急送往医院。医生诊断：<em>重度过劳</em>。你需要至少休息三个月。',subtitle:'过劳住院 · 游戏结束'},
+  gameover_fired:{type:'gameover',mood:'mood-gameover',text:'你的能力值降到了0。在一次重要项目中你严重失误，造成了重大损失。公司决定<em>与你解除劳动合同</em>。',subtitle:'被辞退 · 游戏结束'},
+  gameover_isolated:{type:'gameover',mood:'mood-gameover',text:'你的人脉值降到了0。你在公司<em>彻底被孤立</em>，没有任何同事愿意和你合作。最终你选择主动离职。',subtitle:'众叛亲离 · 游戏结束'},
+  gameover_fired2:{type:'gameover',mood:'mood-gameover',text:'你的声望值降到了0。你在公司的名声<em>彻底臭了</em>，多个部门联名投诉你。HR部门决定终止你的合同。',subtitle:'声名狼藉 · 游戏结束'},
+  end_screen:{type:'end'}
+};
+
+let mobileOpen=false;
+function toggleMobileStats(){mobileOpen=!mobileOpen;const p=document.getElementById('mobilePanel');if(mobileOpen){renderMobilePanel();p.classList.add('show')}else p.classList.remove('show')}
+function renderMobilePanel(){const p=document.getElementById('mobilePanel'),s=state.stats;const cfg=[{key:'ability',name:'能力',c:'linear-gradient(90deg,#667eea,#764ba2)'},{key:'social',name:'人脉',c:'linear-gradient(90deg,#f093fb,#f5576c)'},{key:'fame',name:'声望',c:'linear-gradient(90deg,#4facfe,#00f2fe)'},{key:'luck',name:'幸运',c:'linear-gradient(90deg,#43e97b,#38f9d7)'},{key:'stress',name:'压力',c:'linear-gradient(90deg,#ff6b6b,#ee5a24)'}];
+p.innerHTML=cfg.map(sc=>`<div class="mobile-stat-row"><span class="mobile-stat-name">${sc.name}</span><div class="mobile-stat-bar"><div class="mobile-stat-fill" style="width:${Math.min(100,s[sc.key])}%;background:${sc.c}"></div></div><span class="mobile-stat-val" style="color:${sc.key==='stress'?'#ff6b6b':'#d0d4dc'}">${s[sc.key]}</span></div>`).join('')}
+
+function showToast(changes){const t=document.getElementById('statToast');const names={ability:'能力',social:'人脉',fame:'声望',luck:'幸运',stress:'压力'};changes.forEach(c=>{const el=document.createElement('div');let cls=c.type==='item'?'item':c.type==='achievement'?'achievement':c.val>0?'positive':'negative';el.className=`stat-toast-item ${cls}`;el.textContent=c.text||`${names[c.key]||c.key} ${c.val>0?'+':''}${c.val}`;t.appendChild(el);setTimeout(()=>el.remove(),2500)})}
+
+function getNpcData(speaker){if(!speaker)return NPC_DATA.narrator;for(const[k,d]of Object.entries(NPC_DATA)){if(speaker.includes(k))return d}return{avatar:'👤',bg:'linear-gradient(135deg,#555,#333)',color:'#aaa'}}
+
+const app=document.getElementById('app');
+const SCENE_MOODS={start:'mood-office',intro_meet:'mood-office',day1_work:'mood-office',day1_choice:'mood-office',day1_slow:'mood-office',day1_fast:'mood-office',day1_lazy:'mood-office',day1_evening:'mood-home',team_building:'mood-success',team_choice:'mood-success',team_result:'mood-success',eval_choice:'mood-meeting',eval_result:'mood-success',ch2_intro:'mood-office',ch2_choice:'mood-meeting',perf_start:'mood-office',perf_delay:'mood-office',perf_partner:'mood-office',perf_conflict:'mood-crisis',perf_insight:'mood-night',perf_push:'mood-meeting',perf_ok:'mood-success',ch2_promotion:'mood-success',ch3_intro:'mood-office',ch3_choice:'mood-meeting',recruit_plan:'mood-office',recruit_negotiate:'mood-meeting',recruit_stable:'mood-office',recruit_crisis:'mood-crisis',recruit_end:'mood-success',ch4_intro:'mood-night',ch4_advice:'mood-meeting',ch4_politics:'mood-night',ch4_focus:'mood-office',ch4_neutral:'mood-night',ch4_email:'mood-crisis',ch4_report:'mood-night',ch4_investigate:'mood-night',ch4_ignore:'mood-crisis',ch4_deep:'mood-night',ch4_crisis:'mood-crisis',ch4_bad_crisis:'mood-gameover',ch4_bad_result:'mood-crisis',ch4_result:'mood-success',ch4_end:'mood-success',ch5_intro:'mood-office',ch5_ai_choice:'mood-meeting',ch5_ai:'mood-office',ch5_team:'mood-crisis',ch5_ethics:'mood-crisis',ch5_whistle:'mood-night',ch5_confront:'mood-crisis',ch5_evidence:'mood-night',ch5_final:'mood-meeting'};
+
+function renderStart(){app.innerHTML=`<div class="screen-page"><div class="game-title">HR升职记</div><div class="game-subtitle">一段关于成长、选择与职场的故事</div><div style="margin:14px 0;color:#6a7080;font-size:11px;line-height:1.8">从实习生一路升到VP<br>每一个选择都会影响你的职业生涯<br><em style="color:#f6d365">你的选择，决定你的高度。</em></div><button class="start-btn" onclick="renderCreate()">开始游戏</button><div style="margin-top:14px;font-size:9px;color:#4a5060">v4.0 · 多结局 · 真分支 · NPC关系 · 成就系统</div></div>`}
+
+function renderCreate(){const g=GENDERS[state.playerGender],t=TRAITS[state.playerTrait];const base={ability:10,social:10,fame:10,luck:10,stress:5};['ability','social','fame','luck'].forEach(k=>{base[k]+=(g.baseMods[k]||0)+(t.mods[k]||0)});
+app.innerHTML=`<div class="screen-page"><div class="game-title" style="font-size:22px">角色创建</div><div class="game-subtitle">定制你的职场人生</div><div class="create-form"><div class="form-group"><label class="form-label">你的名字</label><input class="form-input" id="nameInput" value="${state.playerName}" maxlength="8" placeholder="输入名字"></div><div class="form-group"><label class="form-label">性别</label><div class="gender-options">${Object.entries(GENDERS).map(([k,v])=>`<div class="gender-btn ${state.playerGender===k?'selected':''}" onclick="selectGender('${k}')"><span class="g-icon">${v.icon}</span><span class="g-name">${v.name}</span><span class="g-desc">${k==='male'?'能力+2 幸运+3':'人脉+3 声望+2'}</span></div>`).join('')}</div></div><div class="form-group"><label class="form-label">性格特质</label><div class="trait-options">${Object.entries(TRAITS).map(([k,v])=>`<div class="trait-btn ${state.playerTrait===k?'selected':''}" onclick="selectTrait('${k}')"><span class="trait-icon">${v.icon}</span><div class="trait-info"><div class="trait-name">${v.name}</div><div class="trait-desc">${v.desc}</div><div class="trait-bonus">${v.bonus}</div></div></div>`).join('')}</div></div><div class="stat-preview"><div class="stat-preview-item"><div class="sp-label">能力</div><div class="sp-val">${base.ability}</div></div><div class="stat-preview-item"><div class="sp-label">人脉</div><div class="sp-val">${base.social}</div></div><div class="stat-preview-item"><div class="sp-label">声望</div><div class="sp-val">${base.fame}</div></div><div class="stat-preview-item"><div class="sp-label">幸运</div><div class="sp-val">${base.luck}</div></div><div class="stat-preview-item"><div class="sp-label">压力</div><div class="sp-val" style="color:#ff6b6b">${base.stress}</div></div></div><button class="start-btn" style="margin-top:14px" onclick="confirmCreate()">确认并开始</button></div></div>`}
+function selectGender(g){state.playerGender=g;renderCreate()}
+function selectTrait(t){state.playerTrait=t;renderCreate()}
+function confirmCreate(){const input=document.getElementById('nameInput');state.playerName=input.value.trim()||'张小明';const g=GENDERS[state.playerGender],t=TRAITS[state.playerTrait];state.stats={ability:10,social:10,fame:10,luck:10,stress:5};['ability','social','fame','luck'].forEach(k=>{state.stats[k]+=(g.baseMods[k]||0)+(t.mods[k]||0)});state.scene='ch1_title';state.history=[];advanceScene()}
+
+function renderGame(){const scene=SCENES[state.scene];if(!scene||scene.type==='end'){renderEnd();return}
+if(scene.type==='chapter'){app.innerHTML=`<div class="chapter-title-card"><div class="ch-num">${scene.num}</div><div class="ch-name">${scene.name}</div><div class="ch-desc">${scene.desc}</div><button class="start-btn" style="margin-top:20px;font-size:13px;padding:10px 28px" onclick="nextScene()">开始 ▶</button></div>`;return}
+if(scene.type==='gameover'){const mood=scene.mood||'mood-gameover';app.innerHTML=`<div class="screen-page"><div class="scene-illustration ${mood}"><span>💀</span></div><div class="end-title" style="color:#ff6b6b">${scene.subtitle}</div><div style="color:#d0d4dc;font-size:13px;line-height:1.7;max-width:500px;margin:12px auto">${scene.text}</div><button class="start-btn" style="margin-top:16px" onclick="resetGame()">重新开始</button></div>`;return}
+const rankColor=RANK_COLORS[state.rank],totalStats=Object.values(state.stats).reduce((a,b)=>a+b,0),progressPct=Math.min(100,Math.round((totalStats/500)*100));
+const mood=SCENE_MOODS[state.scene]||'mood-office',gData=GENDERS[state.playerGender];
+let dialogueHtml='';state.history.forEach(h=>{dialogueHtml+=renderDialogueBox(h)});dialogueHtml+=renderDialogueBox(scene,true);
+let choicesHtml='';if(scene.choices){choicesHtml='<div class="choices-area">';scene.choices.forEach((c,i)=>{const locked=c.requireItem&&!hasItem(c.requireItem);const lockedTag=locked?`<div class="choice-locked-tag">🔒 需要 ${ITEMS[c.requireItem]?.icon||''} ${ITEMS[c.requireItem]?.name||''}</div>`:'';choicesHtml+=`<button class="choice-btn${locked?' locked':''}" onclick="${locked?'':`makeChoice(${i})`}"><div class="choice-label">${String.fromCharCode(65+i)}. ${c.text}</div><div class="choice-hint">${c.hint}</div>${lockedTag}</button>`});choicesHtml+='</div>'}else if(scene.next){choicesHtml=`<div class="choices-area"><button class="choice-btn" onclick="nextScene()"><div class="choice-label">继续 ▶</div></button></div>`}
+const stressWarn=state.stats.stress>=70;
+const npcChips=Object.entries(state.npcRel).map(([k,v])=>{const nd=Object.values(NPC_DATA).find((d,i)=>Object.keys(NPC_DATA)[i]===k);const nameMap={wangjie:'王姐',lizong:'李总',xiaomei:'小美',laozhang:'老张',laoban:'老板'};const relClass=v>=60?'high':v<=30?'low':'';return`<div class="npc-chip"><span class="npc-icon">${nd?.avatar||'👤'}</span><span class="npc-rel ${relClass}">${nameMap[k]||k} ${v}</span></div>`}).join('');
+app.innerHTML=`<div class="status-bar"><div class="status-header"><div class="player-info"><div class="player-avatar" style="background:${gData.icon==='👨'?'linear-gradient(135deg,#2196f3,#1565c0)':'linear-gradient(135deg,#e91e63,#9c27b0)'}">${gData.icon}</div><div class="player-name">${state.playerName}</div></div><div class="rank-badge" style="background:linear-gradient(135deg,${rankColor},${rankColor}cc)">${RANKS[state.rank]}</div></div><div class="stats-grid"><div class="stat-item"><div class="stat-label">能力</div><div class="stat-bar-bg"><div class="stat-bar ability" style="width:${Math.min(100,state.stats.ability)}%"></div></div><div class="stat-value">${state.stats.ability}</div></div><div class="stat-item"><div class="stat-label">人脉</div><div class="stat-bar-bg"><div class="stat-bar social" style="width:${Math.min(100,state.stats.social)}%"></div></div><div class="stat-value">${state.stats.social}</div></div><div class="stat-item"><div class="stat-label">声望</div><div class="stat-bar-bg"><div class="stat-bar fame" style="width:${Math.min(100,state.stats.fame)}%"></div></div><div class="stat-value">${state.stats.fame}</div></div><div class="stat-item"><div class="stat-label">幸运</div><div class="stat-bar-bg"><div class="stat-bar luck" style="width:${Math.min(100,state.stats.luck)}%"></div></div><div class="stat-value">${state.stats.luck}</div></div><div class="stat-item"><div class="stat-label">压力</div><div class="stat-bar-bg"><div class="stat-bar stress" style="width:${Math.min(100,state.stats.stress)}%"></div></div><div class="stat-value" style="color:${state.stats.stress>=70?'#ff6b6b':'#aab'}">${state.stats.stress}</div></div></div><div class="npc-relations">${npcChips}</div><div class="progress-section"><div class="progress-label"><span>升职进度</span><span>${RANKS[state.rank]} → ${state.rank<5?RANKS[state.rank+1]:'MAX'}</span></div><div class="progress-track"><div class="progress-fill" style="width:${progressPct}%"></div></div></div></div><div class="scene-illustration ${mood}"><span>${{['mood-office']:['🏢','💼','☕'],['mood-meeting']:['📋','🤝','📊'],['mood-crisis']:['🔥','⚡','💥'],['mood-success']:['🎉','🏆','✨'],['mood-home']:['🏠','🌙','🍕'],['mood-night']:['🌙','💻','🔮'],['mood-gameover']:['💀','⚠️','🚫']}[mood]||['🏢'][0]}</span><span class="scene-label">${{['mood-office']:['🏢 办公室'],['mood-meeting']:['📋 会议室'],['mood-crisis']:['🔥 危机'],['mood-success']:['🎉 成功'],['mood-home']:['🏠 下班后'],['mood-night']:['🌙 深夜'],['mood-gameover']:['💀 游戏结束']}[mood]||[''][0]}</span></div>${stressWarn?'<div class="stress-warning">⚠️ 压力过高！注意休息。</div>':''}${state.inventory.length>0?`<div class="inventory-bar"><span class="inventory-label">🎒 背包</span>${state.inventory.map(id=>{const it=ITEMS[id];return`<div class="inv-slot" title="${it.name}: ${it.desc}">${it.icon}<div class="inv-tip">${it.name}：${it.desc}</div></div>`}).join('')}</div>`:''}<div class="dialogue-area">${dialogueHtml}</div>${choicesHtml}`;
+setTimeout(()=>{const da=document.querySelector('.dialogue-area');if(da)da.scrollTop=da.scrollHeight;window.scrollTo(0,document.body.scrollHeight)},100);if(mobileOpen)renderMobilePanel()}
+
+function renderDialogueBox(h){const t=h.type;if(t==='narrator'){const n=NPC_DATA.narrator;return`<div class="dialogue-box narrator"><div class="msg-avatar" style="background:${n.bg}">${n.avatar}</div><div class="msg-body"><div class="speaker narrator">旁白</div><div class="dialogue-text">${h.text}</div></div></div>`}if(t==='npc'){const n=getNpcData(h.speaker);const c=n.color||'#f5576c';return`<div class="dialogue-box npc" style="--npc-color:${c}"><div class="msg-avatar" style="background:${n.bg}">${n.avatar}</div><div class="msg-body"><div class="speaker" style="color:${c}">${h.speaker}</div><div class="dialogue-text">${h.text}</div></div></div>`}if(t==='system')return`<div class="dialogue-box system"><div class="msg-body"><div class="dialogue-text">${h.text}</div></div></div>`;if(t==='stress')return`<div class="dialogue-box stress-event"><div class="msg-avatar" style="background:linear-gradient(135deg,#ff6b6b,#ee5a24)">⚠️</div><div class="msg-body"><div class="speaker" style="color:#ff6b6b">压力事件</div><div class="dialogue-text">${h.text}</div></div></div>`;if(t==='negative')return`<div class="dialogue-box negative-event"><div class="msg-avatar" style="background:linear-gradient(135deg,#ff9800,#e65100)">⚡</div><div class="msg-body"><div class="speaker" style="color:#ff9800">负面事件</div><div class="dialogue-text">${h.text}</div></div></div>`;return''}
+
+function renderEnd(){checkAchievements();const totalStats=Object.values(state.stats).reduce((a,b)=>a+b,0);const rankColor=RANK_COLORS[state.rank];
+let title='',endText='';const s=state.stats,fl=state.flags;
+if(s.stress>=100){title='💀 过劳住院';endText='你的身体彻底垮了。这次住院让你明白，健康才是最大的资本。'}
+else if(s.ability<=0){title='📄 被辞退';endText='能力不足让你在关键时刻掉了链子。你需要重新审视自己的职业规划。'}
+else if(s.social<=0){title='😰 众叛亲离';endText='你彻底失去了同事的信任。孤独的职场路，你选择了离开。'}
+else if(s.fame<=0){title='🙈 声名狼藉';endText='你在公司的名声彻底臭了。多个部门联名投诉，HR不得不终止你的合同。'}
+else if(fl.bad_ch4&&totalStats<200){title='📋 停滞不前';endText='由于上市期间的失误，你错失了晋升机会。虽然保住了工作，但天花板已经到了。'}
+else if(totalStats>=300){title='🏆 传奇VP';endText='你从实习生一路披荆斩棘，成为了公司最年轻的VP。你的故事将被写入公司史册！'}
+else if(totalStats>=220){title='⭐ 优秀VP';endText='你凭借出色的能力和人脉，成功坐上了VP的位置。未来不可限量！'}
+else if(totalStats>=160){title='💼 HR总监';endText='你成为了HR总监，虽然没有达到VP，但你已经是公司不可或缺的核心人物。'}
+else{title='📄 普通员工';endText='你在职场中平稳前行。虽然没有惊艳的表现，但你找到了属于自己的节奏。'}
+const achHtml=state.achievements.length>0?`<div style="margin-top:12px"><div style="font-size:11px;color:#8892a8;margin-bottom:6px">🏆 成就 (${state.achievements.length}/${Object.keys(ACHIEVEMENTS).length})</div><div class="achievements-grid">${Object.entries(ACHIEVEMENTS).map(([k,v])=>`<div class="ach-badge ${state.achievements.includes(k)?'unlocked':'locked'}">${v.icon} ${v.name}</div>`).join('')}</div></div>`:'';
+app.innerHTML=`<div class="screen-page"><div class="game-title" style="font-size:22px">游戏结束</div><div class="end-title" style="color:${rankColor}">${title}</div><div style="color:#d0d4dc;font-size:12px;line-height:1.7;max-width:460px;margin:0 auto">${endText}</div><div class="end-stats"><div class="end-stat-row"><span class="end-stat-label">角色</span><span class="end-stat-value">${state.playerName} ${GENDERS[state.playerGender].icon}</span></div><div class="end-stat-row"><span class="end-stat-label">最终职级</span><span class="end-stat-value" style="color:${rankColor}">${RANKS[state.rank]}</span></div><div class="end-stat-row"><span class="end-stat-label">能力</span><span class="end-stat-value">${s.ability}</span></div><div class="end-stat-row"><span class="end-stat-label">人脉</span><span class="end-stat-value">${s.social}</span></div><div class="end-stat-row"><span class="end-stat-label">声望</span><span class="end-stat-value">${s.fame}</span></div><div class="end-stat-row"><span class="end-stat-label">幸运</span><span class="end-stat-value">${s.luck}</span></div><div class="end-stat-row"><span class="end-stat-label">压力</span><span class="end-stat-value" style="color:${s.stress>=70?'#ff6b6b':'#e0e0e0'}">${s.stress}</span></div><div class="end-stat-row"><span class="end-stat-label">收集物品</span><span class="end-stat-value">${state.inventory.length}/7</span></div><div class="end-stat-row"><span class="end-stat-label">总属性</span><span class="end-stat-value">${totalStats}</span></div></div>${achHtml}<button class="start-btn" style="margin-top:12px" onclick="resetGame()">重新开始</button></div>`}
+
+function startGame(){state={scene:'start',rank:0,playerName:'张小明',playerGender:'male',playerTrait:'balanced',stats:{ability:10,social:10,fame:10,luck:10,stress:5},npcRel:{wangjie:50,lizong:30,xiaomei:50,laozhang:20,laoban:20},history:[],month:1,choices_count:0,inventory:[],flags:{},achievements:[],rebelCount:0};renderStart()}
+
+function advanceScene(){const scene=SCENES[state.scene];if(!scene)return;
+if(scene.type==='check_stress'){const stress=state.stats.stress;let next=scene.thresholds[scene.thresholds.length-1].next;for(const t of scene.thresholds){if(stress>=t.min){next=t.next;break}}state.scene=next;advanceScene();return}
+if(scene.type==='check_ending'){determineEnding();return}
+if(scene.type==='chapter'){state.history.push({type:'narrator',text:scene.desc});renderGame();return}
+if(scene.type==='gameover'){renderGame();return}
+if(scene.type!=='check_stress'&&scene.type!=='check_ending'&&!scene.choices)state.history.push({type:scene.type,text:scene.text,speaker:scene.speaker});
+if(scene.addItem)addItem(scene.addItem);
+if(scene.flags)Object.assign(state.flags,scene.flags);
+if(scene.stress_effect){for(const[k,v]of Object.entries(scene.stress_effect))state.stats[k]=Math.max(0,Math.min(100,state.stats[k]+v))}
+// Stat penalty checks
+if(state.stats.stress>=100){state.scene='gameover_stress';advanceScene();return}
+if(state.stats.ability<=0){state.scene='gameover_fired';advanceScene();return}
+if(state.stats.social<=0){state.scene='gameover_isolated';advanceScene();return}
+if(state.stats.fame<=0){state.scene='gameover_fired2';advanceScene();return}
+if(!scene.choices&&scene.next){state.scene=scene.next;checkPromotion();advanceScene()}else renderGame()}
+
+function makeChoice(index){const scene=SCENES[state.scene];if(!scene||!scene.choices)return;const choice=scene.choices[index];
+if(choice.requireItem&&!hasItem(choice.requireItem))return;state.choices_count++;
+if(choice.effect){for(const[k,v]of Object.entries(choice.effect))state.stats[k]=Math.max(0,Math.min(100,state.stats[k]+v))}
+if(choice.removeItem)removeItem(choice.removeItem);
+if(choice.npcRel){for(const[k,v]of Object.entries(choice.npcRel))addNpcRel(k,v)}
+if(choice.rebel)state.rebelCount++;
+const changes=[];if(choice.effect){for(const[k,v]of Object.entries(choice.effect)){if(v!==0)changes.push({key:k,val:v})}}
+if(choice.removeItem&&ITEMS[choice.removeItem])changes.push({type:'item',text:`消耗 ${ITEMS[choice.removeItem].icon} ${ITEMS[choice.removeItem].name}`});
+if(choice.npcRel){for(const[k,v]of Object.entries(choice.npcRel)){if(v!==0){const nameMap={wangjie:'王姐',lizong:'李总',xiaomei:'小美',laozhang:'老张',laoban:'老板'};changes.push({type:v>0?'positive':'negative',text:`${nameMap[k]||k} ${v>0?'+':''}${v}`})}}}
+if(changes.length>0)showToast(changes);
+state.scene=choice.next;checkPromotion();advanceScene()}
+
+function nextScene(){const scene=SCENES[state.scene];if(scene&&scene.next){state.scene=scene.next;checkPromotion();advanceScene()}}
+
+function checkPromotion(){const total=Object.values(state.stats).reduce((a,b)=>a+b,0);const thresholds=[40,100,180,280,360];for(let i=state.rank;i<thresholds.length;i++){if(total>=thresholds[i]&&state.rank===i)state.rank=Math.min(5,i+1)}}
+
+function determineEnding(){const s=state.stats,fl=state.flags;const total=Object.values(s).reduce((a,b)=>a+b,0);
+if(fl.bad_ch4&&total<200)state.rank=Math.min(state.rank,2);
+else if(total>=300)state.rank=5;else if(total>=220)state.rank=5;else if(total>=160)state.rank=4;else if(total>=100)state.rank=3;
+state.scene='end_screen';renderGame()}
+
+function resetGame(){startGame()}
+renderStart();
+</script>
+</body>
+</html>
